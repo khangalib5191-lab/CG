@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\API;
 
-use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
@@ -21,7 +20,7 @@ class AuthController extends Controller
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
-            'password' => Hash::make($request->password), // 🔥 THIS IS CRITICAL
+            'password' => Hash::make($request->password),
         ]);
 
         $token = $user->createToken('auth_token')->plainTextToken;
@@ -32,8 +31,7 @@ class AuthController extends Controller
         ]);
     }
 
-
-    // LOGIN
+    // LOGIN (FIXED)
     public function login(Request $request)
     {
         $request->validate([
@@ -43,14 +41,17 @@ class AuthController extends Controller
 
         $user = User::where('email', $request->email)->first();
 
+        if (!$user || !Hash::check($request->password, $user->password)) {
+            return response()->json([
+                'message' => 'Invalid email or password'
+            ], 401);
+        }
+
         if ($user->is_banned) {
             return response()->json([
                 'message' => 'Your account is banned'
             ], 403);
         }
-
-        // 🔥 FIX ROLE CLEANING HERE TOO
-        $user->role = trim($user->role);
 
         $token = $user->createToken('auth_token')->plainTextToken;
 
